@@ -5,3 +5,4 @@ coverage/
 *.log
 !samples/*.log
 .DS_Store
+CODE0.md
