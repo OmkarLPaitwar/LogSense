@@ -11,6 +11,7 @@
 Modern applications generate thousands of repetitive log lines across multiple services and formats (plain text, JSON, CSV, Nginx access logs, Java/Node stack traces). During an outage, developers waste time reading near-duplicate errors that only differ by IP address, timestamp, or request ID, and often lack a simple shared workflow to track what broke and how it was resolved.
 
 **LogSense solves this by:**
+
 1. Parsing multi-format log files or REST API payloads while masking common secrets before storage.
 2. Normalizing variable fields (IPs, UUIDs, request IDs, timestamps) and grouping matching errors using deterministic SHA-256 fingerprints.
 3. Categorizing failures with ordered rules, highlighting error spikes, and sending live Socket.IO alerts.
@@ -45,13 +46,13 @@ Modern applications generate thousands of repetitive log lines across multiple s
 
 ## Technologies Used
 
-| Layer | Technologies |
-|---|---|
-| **Frontend** | React 19, Vite 7, Tailwind CSS 3, Recharts 3, Lucide React, Socket.IO Client |
-| **Backend** | Node.js (22.12+ / 24 LTS), Express 5, Socket.IO 4, Multer 2, PDFKit, `csv-parse`, Swagger UI Express |
-| **Database** | MongoDB Community 7, Mongoose 8 |
-| **Security** | `jsonwebtoken` (JWT), `bcryptjs`, `helmet`, `cors`, `express-rate-limit` |
-| **Testing & Tooling** | Jest 30, Supertest 7, Vitest 3, `concurrently`, Docker Compose, GitHub Actions CI |
+| Layer                 | Technologies                                                                                         |
+| --------------------- | ---------------------------------------------------------------------------------------------------- |
+| **Frontend**          | React 19, Vite 7, Tailwind CSS 3, Recharts 3, Lucide React, Socket.IO Client                         |
+| **Backend**           | Node.js (22.12+ / 24 LTS), Express 5, Socket.IO 4, Multer 2, PDFKit, `csv-parse`, Swagger UI Express |
+| **Database**          | MongoDB Community 7, Mongoose 8                                                                      |
+| **Security**          | `jsonwebtoken` (JWT), `bcryptjs`, `helmet`, `cors`, `express-rate-limit`                             |
+| **Testing & Tooling** | Jest 30, Supertest 7, Vitest 3, `concurrently`, Docker Compose, GitHub Actions CI                    |
 
 ---
 
@@ -130,6 +131,7 @@ LogSense/
 ## Setup and Installation
 
 ### Prerequisites
+
 - **Node.js 22.12+** (22 or 24 LTS) and **npm**
 - **MongoDB Community 7** running locally (on Windows, start the `MongoDB` service in Services)
 
@@ -156,11 +158,11 @@ Open **http://localhost:4000**.
 
 ### Seeded Demo Accounts
 
-| Email | Role | Capabilities |
-|---|---|---|
-| `admin@logsense.test` | Admin | All features, plus Team management, alert rules, and audit trail |
+| Email                     | Role      | Capabilities                                                          |
+| ------------------------- | --------- | --------------------------------------------------------------------- |
+| `admin@logsense.test`     | Admin     | All features, plus Team management, alert rules, and audit trail      |
 | `developer@logsense.test` | Developer | Upload logs, investigate groups, manage incidents, and export reports |
-| `viewer@logsense.test` | Viewer | Browse dashboards/logs, export reports, and edit own display name |
+| `viewer@logsense.test`    | Viewer    | Browse dashboards/logs, export reports, and edit own display name     |
 
 ### Development Mode
 
@@ -198,15 +200,15 @@ Open **http://localhost:8080**. Stop with `docker compose down`.
 
 ## Screenshots
 
-| Landing Page (Dark) | Landing Page (Light) |
-|---|---|
+| Landing Page (Dark)                                                   | Landing Page (Light)                                                    |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | ![LogSense landing page dark mode](docs/screenshots/landing-dark.png) | ![LogSense landing page light mode](docs/screenshots/landing-light.png) |
 
-| Overview Dashboard | Error Group Details |
-|---|---|
+| Overview Dashboard                                            | Error Group Details                                                |
+| ------------------------------------------------------------- | ------------------------------------------------------------------ |
 | ![LogSense overview dashboard](docs/screenshots/overview.png) | ![LogSense error group details](docs/screenshots/group-detail.png) |
 
-> **Demo link:** *(Add a short screen-recording or deployed demo link here before submitting.)*
+> **Demo link:** _(Add a short screen-recording or deployed demo link here before submitting.)_
 
 ---
 
@@ -214,61 +216,15 @@ Open **http://localhost:8080**. Stop with `docker compose down`.
 
 Interactive Swagger UI is available at **`/docs/`** (sign in via `POST /api/login`, then authorize with the returned JWT).
 
-| Endpoint | Purpose |
-|---|---|
-| `GET /api/health`, `POST /api/register`, `POST /api/login` | Public health check and authentication (JWT expires in 8h) |
-| `GET /api/me`, `PATCH /api/profile` | Current user info and display name update |
-| `GET/POST /api/users`, `PATCH /api/users/:id` | Workspace members and Admin role updates |
-| `POST /api/ingest` | Upload `.log`/`.txt`/`.csv`/`.json` or JSON `{ text \| entries }` |
-| `GET /api/logs`, `/stats`, `/services`, `/groups/:key` | Paginated events, dashboard aggregates, and group evidence |
-| `GET /api/export/{pdf\|csv\|json}` | Filtered PDF summary or streaming CSV/JSON download |
-| `GET/POST /api/incidents`, `PATCH /api/incidents/:id` | Create/find incidents and update status, owner, and notes |
-| `GET /api/alerts`, `GET/PATCH /api/settings`, `GET /api/audit` | Notification history, alert rules, and last 50 audit entries |
+| Endpoint                                                       | Purpose                                                           |
+| -------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `GET /api/health`, `POST /api/register`, `POST /api/login`     | Public health check and authentication (JWT expires in 8h)        |
+| `GET /api/me`, `PATCH /api/profile`                            | Current user info and display name update                         |
+| `GET/POST /api/users`, `PATCH /api/users/:id`                  | Workspace members and Admin role updates                          |
+| `POST /api/ingest`                                             | Upload `.log`/`.txt`/`.csv`/`.json` or JSON `{ text \| entries }` |
+| `GET /api/logs`, `/stats`, `/services`, `/groups/:key`         | Paginated events, dashboard aggregates, and group evidence        |
+| `GET /api/export/{pdf\|csv\|json}`                             | Filtered PDF summary or streaming CSV/JSON download               |
+| `GET/POST /api/incidents`, `PATCH /api/incidents/:id`          | Create/find incidents and update status, owner, and notes         |
+| `GET /api/alerts`, `GET/PATCH /api/settings`, `GET /api/audit` | Notification history, alert rules, and last 50 audit entries      |
 
 ---
-
-## Testing and Debugging
-
-Run the full automated test suite with local MongoDB running:
-
-```powershell
-npm test
-```
-
-- **Jest + Supertest (`server/tests/engine.test.js`, `server/tests/api.test.js`)** — 12 tests covering Nginx/Java stack parsing, SHA-256 fingerprinting, redaction, auth boundaries, file validation, duplicate rejection (`409`), workspace isolation, alert cooldowns, incidents, exports, and live Socket.IO notifications.
-- **Vitest (`web/src/api.test.js`)** — Client query-string escaping and UTC date formatting helpers.
-- **Temporary database isolation** — Integration tests create and drop a randomly named `logsense_test_*` database.
-
-### Bugs Found & Fixed During Testing
-
-1. **CSS collision on landing page `<aside>`** — Global sidebar rules (`aside { position: fixed }`) overlapped the hero preview card at desktop widths. Replaced the landing preview element with `<div role="region">` and scoped `.lp-*` styles so the landing page never collides with workspace styles.
-2. **Blank Severity distribution donut chart** — On `#overview`, the Recharts 3 `<Pie>` legend rendered without the donut ring on initial paint. Fixed by specifying explicit `cx="50%"`, `cy="50%"`, per-item `fill` values, and `isAnimationActive={false}`.
-3. **Simplified landing page UX** — Removed dense technical tables and jargon from the landing page after review so first-time visitors immediately understand what LogSense does in seconds.
-
-### Known Limitations
-
-- Single-instance assessment design; imports are capped at 5 MiB / 20,000 entries and inserted in batches of 500 without multi-document MongoDB transactions.
-- Dashboard caps: 90 recent time buckets, top 100 signatures, 10 groups in PDF reports, 200 recent incidents/alerts, and 50 audit entries.
-- Alert thresholds evaluate arrival time (not event timestamp), so uploading historical bursts can trigger alerts and auto-open incidents.
-- Redaction is best-effort regex matching — never submit real production secrets.
-- Auth uses `sessionStorage` JWTs (8h) with no password reset, MFA, email verification, or SMTP notifications.
-
----
-
-## AI Development Experience (Code0 VS Code Extension)
-
-> **Important disclosure:** See [CODE0.md](CODE0.md). **Do not submit placeholder text below.** Complete 3–5 real sessions using the [Code0 VS Code Extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0) inside VS Code, verify every change independently, and replace each entry with your real observations before submitting to Frigga Cloud.
-
-| # | Date | Task / Area | How Code0 Helped | What I Independently Verified | Files Affected | Outcome |
-|---|---|---|---|---|---|---|
-| 1 | _YYYY-MM-DD_ | _e.g. Inspect `server/engines/analyze.js` parsing & redaction_ | _Describe prompt & suggestion_ | _Describe test/check you ran_ | _`server/engines/analyze.js`_ | _Accepted / Modified / Rejected_ |
-| 2 | _YYYY-MM-DD_ | _e.g. Review or extend an Express API endpoint & validation_ | _Describe prompt & suggestion_ | _Describe API test / Swagger check_ | _`server/index.js`_ | _Accepted / Modified / Rejected_ |
-| 3 | _YYYY-MM-DD_ | _e.g. Refine a React component or UI state handling_ | _Describe prompt & suggestion_ | _Describe browser check & build_ | _`web/src/...`_ | _Accepted / Modified / Rejected_ |
-| 4 | _YYYY-MM-DD_ | _e.g. Add or debug a MongoDB query / index / test case_ | _Describe prompt & suggestion_ | _Describe `npm test` output_ | _`server/...`_ | _Accepted / Modified / Rejected_ |
-| 5 | _YYYY-MM-DD_ | _e.g. Refactoring or bug fix during manual testing_ | _Describe prompt & suggestion_ | _Describe verification result_ | _Files changed_ | _Accepted / Modified / Rejected_ |
-
----
-
-## License
-
-Created for the Frigga Cloud Labs Software Developer Intern evaluation.
