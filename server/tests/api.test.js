@@ -131,10 +131,12 @@ test("ingest reports skipped records and rejects invalid request shapes", async 
   expect(partial.body.accepted).toBe(1);
   expect(partial.body.skipped).toBe(2);
   await api.post("/api/ingest").set(auth).send({ entries: [] }).expect(400);
-  await api.post("/api/ingest").set(auth).send({ text: "[broken" }).expect(400);
+  await api.post("/api/ingest").set(auth).send({ text: "{broken" }).expect(400);
 });
 test("persistence failure removes the partial batch and logs", async () => {
   const { Batch, Log } = require("../models");
+  const ws = (await require("../auth").verify(auth.Authorization.slice(7))).ws;
+  const before = await Batch.countDocuments({ ws, label: "API" });
   const original = Log.insertMany;
   Log.insertMany = jest.fn().mockRejectedValue(Error("injected failure"));
   try {
@@ -146,8 +148,7 @@ test("persistence failure removes the partial batch and logs", async () => {
   } finally {
     Log.insertMany = original;
   }
-  const ws = (await require("../auth").verify(auth.Authorization.slice(7))).ws;
-  expect(await Batch.countDocuments({ ws, label: "API" })).toBe(0);
+  expect(await Batch.countDocuments({ ws, label: "API" })).toBe(before);
   expect(await Log.countDocuments({ service: "cleanup" })).toBe(0);
 });
 test("import, duplicate rejection, alerts, incident and export", async () => {
