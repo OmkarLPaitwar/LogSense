@@ -1,0 +1,1 @@
+[{"level":"ERROR","service":"billing","message":"GET /invoices 503"},{"level":"WARN","service":"billing","message":"Retrying payment"}]

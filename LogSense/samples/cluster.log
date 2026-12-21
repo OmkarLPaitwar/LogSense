@@ -1,0 +1,12 @@
+2026-12-20T10:00:01Z INFO [spring-api] Started OrderApplication
+2026-12-20T10:00:02Z ERROR [spring-api] java.lang.NullPointerException: order is null
+    at com.example.OrderService.load(OrderService.java:34)
+2026-12-20T10:00:03Z ERROR [postgres] database connection refused 10.1.0.4:5432
+2026-12-20T10:00:04Z ERROR [postgres] database connection refused 10.1.0.7:5432
+2026-12-20T10:00:05Z ERROR [postgres] database connection refused 10.1.0.8:5432
+2026-12-20T10:00:06Z ERROR [postgres] database connection refused 10.1.0.9:5432
+2026-12-20T10:00:07Z ERROR [postgres] database connection refused 10.1.0.10:5432
+2026-12-20T10:00:08Z FATAL [docker] OOMKilled worker exited code 137
+10.0.0.1 - - [20/Dec/2026:10:00:09 +0000] "GET /api/orders HTTP/1.1" 502 151
+2026-12-20T10:01:00Z ERROR [node-api] TypeError: Cannot read properties of undefined
+    at processOrder (/app/index.js:42:5)

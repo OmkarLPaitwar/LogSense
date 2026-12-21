@@ -1,0 +1,50 @@
+{
+  "name": "logsense",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "start": "node server",
+    "seed": "node server/seed.js",
+    "dev": "concurrently -k \"node --watch server\" \"vite web\"",
+    "build": "vite build web",
+    "test": "jest --runInBand && vitest run web",
+    "setup": "node setup.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^3",
+    "cors": "^2",
+    "csv-parse": "^6",
+    "dotenv": "^17",
+    "express": "^5",
+    "express-rate-limit": "^8",
+    "helmet": "^8",
+    "jsonwebtoken": "^9",
+    "mongoose": "^8",
+    "multer": "^2",
+    "pdfkit": "^0.17",
+    "socket.io": "^4",
+    "swagger-ui-express": "^5",
+    "react": "^19",
+    "react-dom": "^19",
+    "react-is": "^19",
+    "recharts": "^3",
+    "lucide-react": "^0.540",
+    "socket.io-client": "^4"
+  },
+  "devDependencies": {
+    "vite": "^7",
+    "tailwindcss": "^3",
+    "postcss": "^8",
+    "autoprefixer": "^10",
+    "jest": "^30",
+    "supertest": "^7",
+    "vitest": "^3",
+    "concurrently": "^9",
+    "prettier": "^3"
+  },
+  "jest": {
+    "roots": [
+      "<rootDir>/server"
+    ]
+  }
+}

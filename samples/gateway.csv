@@ -1,0 +1,4 @@
+timestamp,service,level,message
+2026-12-20T10:02:00Z,auth,ERROR,401 Unauthorized requestId=abc
+2026-12-20T10:02:01Z,auth,ERROR,401 Unauthorized requestId=def
+2026-12-20T10:02:03Z,nginx,ERROR,upstream timed out
