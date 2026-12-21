@@ -46,6 +46,63 @@ test("authorization boundaries", async () => {
   await api.patch("/api/settings").set(viewer).send({}).expect(403);
   await api.get("/api/logs").set(viewer).expect(200);
 });
+test("registration validation, malformed and expired credentials", async () => {
+  for (const body of [
+    { ...creds, email: "not-an-email" },
+    { ...creds, email: "short-password@example.test", password: "short" },
+  ])
+    await api.post("/api/register").send(body).expect(400);
+  await api
+    .post("/api/users")
+    .set(auth)
+    .send({ ...creds, email: "invalid-role@example.test", role: "Owner" })
+    .expect(400);
+  await api
+    .get("/api/me")
+    .set("Authorization", "Bearer not-a-token")
+    .expect(401);
+  const expired = require("jsonwebtoken").sign({ sub: "missing", exp: 1 }, process.env.JWT_SECRET);
+  await api.get("/api/me").set("Authorization", "Bearer " + expired).expect(401);
+  const deletedUser = require("jsonwebtoken").sign(
+    { sub: "000000000000000000000000" },
+    process.env.JWT_SECRET,
+  );
+  await api.get("/api/me").set("Authorization", "Bearer " + deletedUser).expect(401);
+});
+test("admin role changes stay inside the workspace", async () => {
+  const user = { ...creds, email: "member@example.test", role: "Developer" };
+  const created = await api.post("/api/users").set(auth).send(user).expect(200);
+  await api
+    .patch("/api/users/" + created.body.id)
+    .set(auth)
+    .send({ role: "Viewer" })
+    .expect(200);
+  await api
+    .patch("/api/users/" + created.body.id)
+    .set(auth)
+    .send({ role: "Owner" })
+    .expect(400);
+  const other = {
+    Authorization:
+      "Bearer " +
+      (
+        await api
+          .post("/api/register")
+          .send({ ...creds, email: "isolated-admin@example.test" })
+          .expect(200)
+      ).body.token,
+  };
+  await api
+    .patch("/api/users/" + created.body.id)
+    .set(other)
+    .send({ role: "Viewer" })
+    .expect(404);
+  await api
+    .patch("/api/users/" + (await api.get("/api/me").set(auth)).body.id)
+    .set(auth)
+    .send({ role: "Viewer" })
+    .expect(400);
+});
 test("file validation", async () => {
   for (const [name, value] of [
     ["a.exe", "ok"],
@@ -58,6 +115,40 @@ test("file validation", async () => {
       .set(auth)
       .attach("file", Buffer.from(value), name)
       .expect(400);
+});
+test("ingest reports skipped records and rejects invalid request shapes", async () => {
+  const partial = await api
+    .post("/api/ingest")
+    .set(auth)
+    .send({
+      entries: [
+        { message: "ERROR [worker] valid record" },
+        null,
+        { message: "ERROR [worker] invalid timestamp", timestamp: "not-a-date" },
+      ],
+    })
+    .expect(200);
+  expect(partial.body.accepted).toBe(1);
+  expect(partial.body.skipped).toBe(2);
+  await api.post("/api/ingest").set(auth).send({ entries: [] }).expect(400);
+  await api.post("/api/ingest").set(auth).send({ text: "[broken" }).expect(400);
+});
+test("persistence failure removes the partial batch and logs", async () => {
+  const { Batch, Log } = require("../models");
+  const original = Log.insertMany;
+  Log.insertMany = jest.fn().mockRejectedValue(Error("injected failure"));
+  try {
+    await api
+      .post("/api/ingest")
+      .set(auth)
+      .send({ text: "ERROR [cleanup] fail once" })
+      .expect(500);
+  } finally {
+    Log.insertMany = original;
+  }
+  const ws = (await require("../auth").verify(auth.Authorization.slice(7))).ws;
+  expect(await Batch.countDocuments({ ws, label: "API" })).toBe(0);
+  expect(await Log.countDocuments({ service: "cleanup" })).toBe(0);
 });
 test("import, duplicate rejection, alerts, incident and export", async () => {
   const send = () =>
@@ -101,6 +192,54 @@ test("workspace isolation, search and redaction", async () => {
     .expect(200);
   const r = await api.get("/api/logs").query({ q: "[a]" }).set(other);
   expect(r.body.rows[0].message).not.toContain("private");
+});
+test("incidents validate keys, status, assignees and workspace access", async () => {
+  const created = await api
+    .post("/api/ingest")
+    .set(auth)
+    .send({ text: "ERROR [incident-check] database timeout" })
+    .expect(200);
+  const stats = (await api.get("/api/stats").set(auth)).body;
+  const key = stats.groups.find((g) => g.pattern.includes("database timeout")).key;
+  const item = (
+    await api.post("/api/incidents").set(auth).send({ key }).expect(200)
+  ).body;
+  expect(item.status).toBe("Open");
+  await api
+    .post("/api/incidents")
+    .set(auth)
+    .send({ key: "unknown" })
+    .expect(404);
+  await api
+    .patch("/api/incidents/" + item._id)
+    .set(auth)
+    .send({ status: "Bogus" })
+    .expect(400);
+  await api
+    .patch("/api/incidents/" + item._id)
+    .set(auth)
+    .send({ status: "Investigating", owner: "absent@example.test" })
+    .expect(400);
+  await api
+    .patch("/api/incidents/" + item._id)
+    .set(auth)
+    .send({ status: "Resolved", owner: "test@example.test", note: "done" })
+    .expect(200);
+  const other = {
+    Authorization:
+      "Bearer " +
+      (
+        await api
+          .post("/api/register")
+          .send({ ...creds, email: "incident-other@example.test" })
+      ).body.token,
+  };
+  await api
+    .patch("/api/incidents/" + item._id)
+    .set(other)
+    .send({ status: "Closed" })
+    .expect(404);
+  expect(created.body.accepted).toBe(1);
 });
 test("live alert and cooldown for repeated fatal entries", async () => {
   const { server } = require("../index");
